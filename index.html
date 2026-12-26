@@ -27,7 +27,7 @@
 <body>
 
 <header>
-  <h1>Live Price List</h1>
+  <h1>Price-List-With-Stock</h1>
   <p>Latest billing & activation prices</p>
 </header>
 
@@ -39,7 +39,7 @@
 
   <div class="card checkbox-group">
     <strong>Show prices:</strong>
-    <label><input type="checkbox" id="showDealer" checked onchange="renderData()"> Dealer Price</label>
+    <label><input type="checkbox" id="showBilling Price" checked onchange="renderData()"> Billing Price</label>
     <label><input type="checkbox" id="showSRP" checked onchange="renderData()"> SRP</label>
   </div>
 
@@ -72,10 +72,10 @@
       products = rows.filter(r => r.trim() !== '').map(row => {
         const cols = row.split(',');
         return {
-          model: cols[0]?.trim() || '',
-          config: cols[1]?.trim() || '',
+          Model Name: cols[0]?.trim() || '',
+          Speciation: cols[1]?.trim() || '',
           dealer: parseFloat(cols[2]) || 0,
-          srp: parseFloat(cols[3]) || 0
+          Final DBP: parseFloat(cols[3]) || 0
         };
       });
       document.getElementById('status').style.display = 'none';
@@ -96,27 +96,27 @@
 
   function renderData() {
     const query = document.getElementById('searchInput').value.toLowerCase();
-    const showDealer = document.getElementById('showDealer').checked;
-    const showSRP = document.getElementById('showSRP').checked;
-    const bagCost = document.getElementById('regBag').checked ? 800 : (document.getElementById('tufBag').checked ? 1200 : 0);
+    const showBilling Price = document.getElementById('showBilling Price').checked;
+    const showFinal DBP = document.getElementById('showFinal DBP').checked;
+    const bagCost = document.getElementById('regBag').checked ? 750 : (document.getElementById('tufBag').checked ? 1200 : 0);
 
     const container = document.getElementById('results');
     container.innerHTML = '';
 
     const filtered = products.filter(p => 
-      p.model.toLowerCase().includes(query) || p.config.toLowerCase().includes(query)
+      p.Model Name.toLowerCase().includes(query) || p.config.toLowerCase().includes(query)
     );
 
     filtered.forEach(p => {
       let priceHtml = '';
-      if (showDealer) priceHtml += `<span>Dealer: ₹${(p.dealer + bagCost).toLocaleString('en-IN')}</span>`;
-      if (showSRP) priceHtml += `<span>SRP: ₹${(p.srp + bagCost).toLocaleString('en-IN')}</span>`;
+      if (showBilling Price) priceHtml += `<span>Billing Price: ₹${(p.Billing Price + bagCost).toLocaleString('en-IN')}</span>`;
+      if (showFinal DBP) priceHtml += `<span>Final DBP: ₹${(p.Final DBP + bagCost).toLocaleString('en-IN')}</span>`;
 
       container.innerHTML += `
         <div class="item-card">
-          <div class="item-title">${p.model}</div>
-          <div class="item-config">${p.config}</div>
-          <div class="prices">${priceHtml}</div>
+          <div class="item-title">${p.Model Name}</div>
+          <div class="item-config">${p.Speciation}</div>
+          <div class="prices">${Final DBPHtml}</div>
         </div>
       `;
     });
