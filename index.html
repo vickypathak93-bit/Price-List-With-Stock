@@ -86,7 +86,7 @@
     .wa-btn {
       width: 100%; background-color: #16803c; color: #ffffff; border: none;
       padding: 12px; border-radius: 8px; font-size: 0.92rem; font-weight: 700;
-      cursor: pointer; text-align: center; text-decoration: none; display: block;
+      cursor: pointer; text-align: center; display: block;
     }
     .wa-btn:hover { background-color: #146c32; }
   </style>
@@ -111,15 +111,13 @@
     <label><input type="checkbox" id="onlyInStock" onchange="renderCards()"> In Stock Only (SOH &gt; 0)</label>
   </div>
 
-  <div class="status-line" id="statusText">Starting script...</div>
+  <div class="status-line" id="statusText">Loading live prices...</div>
   <div class="grid" id="cardsGrid"></div>
 </div>
 
 <script>
-  const PROTO = "https:" + "//";
-  const SHEET_HOST = "https://google.com";
   const SHEET_ID = "2PACX-1vRAGqT6YQhDe8NTEOLQGZCECBFcs8hwfGnfMCJl7zYFlziL_ugTL2EhtNF-h-_rXjux1jjlQizyuXj1";
-  const SHEET_CSV_URL = PROTO + SHEET_HOST + SHEET_ID + "/pub?gid=0&single=true&output=csv";
+  const SHEET_CSV_URL = ["https:", "", "https://google.com", "spreadsheets", "d", "e", SHEET_ID, "pub?gid=0&single=true&output=csv"].join("/");
   let products = [];
 
   function parseCSV(text) {
@@ -172,10 +170,9 @@
       const text = await response.text();
       processCSV(text);
     } catch (err) {
-      statusEl.innerText = "Direct fetch blocked (" + err.message + "), trying backup proxy...";
       try {
-        const proxyUrl = PROTO + "api.allorigins.win/raw?url=" + encodeURIComponent(liveUrl);
-        const proxyRes = await fetch(proxyUrl);
+        const proxyBase = ["https:", "", "api.allorigins.win", "raw?url="].join("/");
+        const proxyRes = await fetch(proxyBase + encodeURIComponent(liveUrl));
         if (!proxyRes.ok) throw new Error("Proxy HTTP " + proxyRes.status);
         const text = await proxyRes.text();
         processCSV(text);
@@ -230,8 +227,8 @@
       waLines.push("Activation Offer Period: " + p.period);
     }
 
-    const waUrl = PROTO + "https://whatsapp.com" + encodeURIComponent(waLines.join("\n"));
-    window.open(waUrl, "_blank");
+    const waBase = ["https:", "", "https://whatsapp.com", "send?text="].join("/");
+    window.open(waBase + encodeURIComponent(waLines.join("\n")), "_blank");
   }
 
   function renderCards() {
@@ -259,3 +256,5 @@
 
     filtered.forEach((p, idx) => {
       const card = document.createElement("div");
+      card.className = "card";
+
