@@ -116,13 +116,14 @@
 </div>
 
 <script>
-  const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAGqT6YQhDe8NTEOLQGZCECBFcs8hwfGnfMCJl7zYFlziL_ugTL2EhtNF-h-_rXjux1jjlQizyuXj1/pub?gid=0&single=true&output=csv";
+  const SHEET_ID = "2PACX-1vRAGqT6YQhDe8NTEOLQGZCECBFcs8hwfGnfMCJl7zYFlziL_ugTL2EhtNF-h-_rXjux1jjlQizyuXj1";
+  const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/" + SHEET_ID + "/pub?gid=0&single=true&output=csv";
   let products = [];
 
   function parseCSV(text) {
     const rows = [];
     let currentRow = [];
-    let currentVal = '';
+    let currentVal = "";
     let inQuotes = false;
 
     for (let i = 0; i < text.length; i++) {
@@ -136,13 +137,13 @@
         inQuotes = !inQuotes;
       } else if (char === ',' && !inQuotes) {
         currentRow.push(currentVal.trim());
-        currentVal = '';
+        currentVal = "";
       } else if ((char === '\n' || (char === '\r' && nextChar === '\n')) && !inQuotes) {
         if (char === '\r') i++;
         currentRow.push(currentVal.trim());
         rows.push(currentRow);
         currentRow = [];
-        currentVal = '';
+        currentVal = "";
       } else {
         currentVal += char;
       }
@@ -155,43 +156,43 @@
   }
 
   function cleanNum(val) {
-    return parseFloat((val || '0').replace(/[^0-9.-]/g, '')) || 0;
+    return parseFloat((val || "0").replace(/[^0-9.-]/g, "")) || 0;
   }
 
   async function fetchData() {
-    const statusEl = document.getElementById('statusText');
-    statusEl.innerText = 'Refreshing live Google Sheet...';
+    const statusEl = document.getElementById("statusText");
+    statusEl.innerText = "Refreshing live Google Sheet...";
     const liveUrl = SHEET_CSV_URL + "&t=" + Date.now();
 
     try {
-      let response = await fetch(liveUrl);
-      if (!response.ok) throw new Error('Direct fetch blocked');
+      const response = await fetch(liveUrl);
+      if (!response.ok) throw new Error("Direct fetch failed");
       const text = await response.text();
       processCSV(text);
     } catch (err) {
       try {
         const proxyUrl = "https://allorigins.win" + encodeURIComponent(liveUrl);
         const proxyRes = await fetch(proxyUrl);
-        if (!proxyRes.ok) throw new Error('Proxy fetch failed');
+        if (!proxyRes.ok) throw new Error("Backup fetch failed");
         const text = await proxyRes.text();
         processCSV(text);
       } catch (proxyErr) {
-        statusEl.innerText = 'Error loading data: ' + proxyErr.message + '. Make sure you are connected to the internet.';
+        statusEl.innerText = "Error loading data. Check your internet connection and click Refresh.";
       }
     }
   }
 
   function processCSV(text) {
     const rows = parseCSV(text).slice(1);
-    products = rows.filter(cols => cols[1] && cols[1].trim() !== '').map(cols => {
+    products = rows.filter(cols => cols[1] && cols[1].trim() !== "").map(cols => {
       const supportedSrp = cleanNum(cols[10]);
       const supportOnSrp = cleanNum(cols[11]);
 
       return {
-        segment: cols[0] || '',
-        model: cols[1] || '',
-        specs: cols[2] || '',
-        period: (cols[3] && cols[3] !== '0') ? cols[3] : '',
+        segment: cols[0] || "",
+        model: cols[1] || "",
+        specs: cols[2] || "",
+        period: (cols[3] && cols[3] !== "0") ? cols[3] : "",
         billing: cleanNum(cols[4]),
         finalDbp: cleanNum(cols[5]),
         soh: cleanNum(cols[9]),
@@ -203,14 +204,14 @@
   }
 
   function formatINR(num) {
-    return '₹' + Math.round(num).toLocaleString('en-IN');
+    return "₹" + Math.round(num).toLocaleString("en-IN");
   }
 
   function renderCards() {
-    const query = document.getElementById('searchInput').value.toLowerCase();
-    const showDealer = document.getElementById('showDealer').checked;
-    const showSRP = document.getElementById('showSRP').checked;
-    const onlyInStock = document.getElementById('onlyInStock').checked;
+    const query = document.getElementById("searchInput").value.toLowerCase();
+    const showDealer = document.getElementById("showDealer").checked;
+    const showSRP = document.getElementById("showSRP").checked;
+    const onlyInStock = document.getElementById("onlyInStock").checked;
 
     const filtered = products.filter(p => {
       const matchesSearch =
@@ -221,11 +222,11 @@
       return matchesSearch && matchesStock;
     });
 
-    const countLabel = filtered.length === 1 ? '1 model shown' : `${filtered.length} models shown`;
-    document.getElementById('statusText').innerHTML = `<strong>${countLabel}</strong> • Live Google Sheet`;
+    const countLabel = filtered.length === 1 ? "1 model shown" : filtered.length + " models shown";
+    document.getElementById("statusText").innerHTML = "<strong>" + countLabel + "</strong> • Live Google Sheet";
 
-    const grid = document.getElementById('cardsGrid');
-    grid.innerHTML = '';
+    const grid = document.getElementById("cardsGrid");
+    grid.innerHTML = "";
 
     filtered.forEach(p => {
       const bPrice = formatINR(p.billing);
@@ -233,25 +234,26 @@
       const sPrice = formatINR(p.srp);
       const esPrice = formatINR(p.effectiveSrp);
 
-      const segmentHTML = p.segment ? `<div class="segment-tag">${p.segment}</div>` : '';
+      const segmentHTML = p.segment ? '<div class="segment-tag">' + p.segment + '</div>' : '';
       const sohHTML = p.soh > 0
-        ? `<div class="soh-badge soh-in">SOH: ${p.soh}</div>`
-        : `<div class="soh-badge soh-out">Out of Stock (SOH: 0)</div>`;
+        ? '<div class="soh-badge soh-in">SOH: ' + p.soh + '</div>'
+        : '<div class="soh-badge soh-out">Out of Stock (SOH: 0)</div>';
 
-      const dealerHTML = showDealer ? `
-        <div class="price-block">
-          <div class="billing-price">Billing Price: ${bPrice} GST Paid.</div>
-          <div class="activation-price">Effective Activation Price: ${aPrice}<br>GST Paid.</div>
-        </div>` : '';
+      const dealerHTML = showDealer
+        ? '<div class="price-block">' +
+            '<div class="billing-price">Billing Price: ' + bPrice + ' GST Paid.</div>' +
+            '<div class="activation-price">Effective Activation Price: ' + aPrice + '<br>GST Paid.</div>' +
+          '</div>'
+        : '';
 
-      const srpHTML = (showSRP && p.srp > 0) ? `
-        <div class="srp-box">
-          <div><strong>SRP:</strong> ${sPrice} All Inclusive.</div>
-          <div><strong>Effective SRP:</strong> ${esPrice} All Inclusive.</div>
-        </div>` : '';
+      const srpHTML = (showSRP && p.srp > 0)
+        ? '<div class="srp-box">' +
+            '<div><strong>SRP:</strong> ' + sPrice + ' All Inclusive.</div>' +
+            '<div><strong>Effective SRP:</strong> ' + esPrice + ' All Inclusive.</div>' +
+          '</div>'
+        : '';
 
-      const offerHTML = p.period ? `<div class="offer-pill">Activation Offer Period: ${p.period}</div>` : '';
+      const offerHTML = p.period
+        ? '<div class="offer-pill">Activation Offer Period: ' + p.period + '</div>'
+        : '';
 
-      const waLines = [`*${p.model}*`, p.specs, ''];
-      if (showDealer) {
-        waLines.push(`Billing Price: ${bPrice} GST Paid.`);
