@@ -3,17 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Price-List-With-Stock</title>
+  <title>ASUS Live Price List</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background-color: #f1f5f9; color: #0f172a; }
     
+    /* Header */
     header { background-color: #0b132b; color: #ffffff; padding: 20px 32px; }
     header h1 { margin: 0 0 4px 0; font-size: 1.5rem; font-weight: 700; }
     header p { margin: 0; color: #94a3b8; font-size: 0.9rem; }
 
+    /* Main Container */
     .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
 
+    /* Search Bar */
     .search-row { display: flex; gap: 12px; margin-bottom: 14px; }
     .search-row input {
       flex: 1; padding: 12px 16px; border: 1px solid #cbd5e1;
@@ -26,6 +29,7 @@
     }
     .search-row button:hover { background-color: #1d4ed8; }
 
+    /* Filter Bar */
     .filter-bar {
       background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
       padding: 14px 20px; margin-bottom: 12px; display: flex; flex-wrap: wrap;
@@ -38,8 +42,10 @@
     }
     .filter-bar input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer; }
 
+    /* Status Line */
     .status-line { color: #475569; font-size: 0.92rem; margin: 18px 0 14px 0; font-weight: 500; }
 
+    /* Product Cards Grid */
     .grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
       gap: 20px;
@@ -67,6 +73,7 @@
     .model-title { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 10px 0; }
     .specs { font-size: 0.8rem; color: #475569; line-height: 1.45; margin-bottom: 18px; }
 
+    /* Price Sections */
     .price-block { margin-bottom: 14px; }
     .billing-price { font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
     .activation-price { font-size: 1.05rem; font-weight: 800; color: #15803d; line-height: 1.3; }
@@ -77,16 +84,18 @@
     }
     .srp-box strong { color: #0f172a; }
 
+    /* Offer Pill */
     .offer-pill {
       display: inline-block; background-color: #eff6ff; color: #1e293b;
       border: 1px solid #dbeafe; padding: 6px 12px; border-radius: 6px;
       font-size: 0.82rem; font-weight: 600; margin-bottom: 16px;
     }
 
+    /* WhatsApp Button */
     .wa-btn {
       width: 100%; background-color: #16803c; color: #ffffff; border: none;
       padding: 12px; border-radius: 8px; font-size: 0.92rem; font-weight: 700;
-      cursor: pointer; text-align: center; display: block;
+      cursor: pointer; text-align: center; text-decoration: none; display: block;
     }
     .wa-btn:hover { background-color: #146c32; }
   </style>
@@ -94,8 +103,8 @@
 <body>
 
 <header>
-  <h1>Price-List-With-Stock</h1>
-  <p>Latest billing, activation prices &amp; live SOH</p>
+  <h1>ASUS Live Price List</h1>
+  <p>Latest billing &amp; activation prices</p>
 </header>
 
 <div class="container">
@@ -116,14 +125,14 @@
 </div>
 
 <script>
-  const SHEET_ID = "2PACX-1vRAGqT6YQhDe8NTEOLQGZCECBFcs8hwfGnfMCJl7zYFlziL_ugTL2EhtNF-h-_rXjux1jjlQizyuXj1";
-  const SHEET_CSV_URL = ["https:", "", "https://google.com", "spreadsheets", "d", "e", SHEET_ID, "pub?gid=0&single=true&output=csv"].join("/");
+  // PASTE YOUR GOOGLE SHEET CSV LINK INSIDE THE QUOTES BELOW
+  const SHEET_CSV_URL = "YOUR_GOOGLE_SHEET_CSV_LINK_HERE";
   let products = [];
 
   function parseCSV(text) {
     const rows = [];
     let currentRow = [];
-    let currentVal = "";
+    let currentVal = '';
     let inQuotes = false;
 
     for (let i = 0; i < text.length; i++) {
@@ -137,13 +146,13 @@
         inQuotes = !inQuotes;
       } else if (char === ',' && !inQuotes) {
         currentRow.push(currentVal.trim());
-        currentVal = "";
+        currentVal = '';
       } else if ((char === '\n' || (char === '\r' && nextChar === '\n')) && !inQuotes) {
         if (char === '\r') i++;
         currentRow.push(currentVal.trim());
         rows.push(currentRow);
         currentRow = [];
-        currentVal = "";
+        currentVal = '';
       } else {
         currentVal += char;
       }
@@ -156,86 +165,47 @@
   }
 
   function cleanNum(val) {
-    return parseFloat((val || "0").replace(/[^0-9.-]/g, "")) || 0;
+    return parseFloat((val || '0').replace(/[^0-9.-]/g, '')) || 0;
   }
 
   async function fetchData() {
-    const statusEl = document.getElementById("statusText");
-    statusEl.innerText = "Connecting to Google Sheet...";
-    const liveUrl = SHEET_CSV_URL + "&t=" + Date.now();
-
+    document.getElementById('statusText').innerText = 'Refreshing live Google Sheet...';
     try {
-      const response = await fetch(liveUrl);
-      if (!response.ok) throw new Error("HTTP " + response.status);
+      const response = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
       const text = await response.text();
-      processCSV(text);
+      const rows = parseCSV(text).slice(1); // Skip Row 1 headers
+
+      products = rows.filter(cols => cols[1] && cols[1].trim() !== '').map(cols => {
+        const supportedSrp = cleanNum(cols[10]); // Column K: Supported SRP
+        const supportOnSrp = cleanNum(cols[11]); // Column L: Support on SRP
+
+        return {
+          segment: cols[0] || '',           // Col A: Segment
+          model: cols[1] || '',             // Col B: Model Name
+          specs: cols[2] || '',             // Col C: Speciation
+          period: cols[3] || '',            // Col D: Period
+          billing: cleanNum(cols[4]),       // Col E: Billing Price
+          finalDbp: cleanNum(cols[5]),      // Col F: Final DBP
+          soh: cleanNum(cols[9]),           // Col J: SOH
+          effectiveSrp: supportedSrp,       // Col K: Supported SRP
+          srp: supportedSrp + supportOnSrp  // Col K + Col L = Full SRP
+        };
+      });
+      renderCards();
     } catch (err) {
-      try {
-        const proxyBase = ["https:", "", "api.allorigins.win", "raw?url="].join("/");
-        const proxyRes = await fetch(proxyBase + encodeURIComponent(liveUrl));
-        if (!proxyRes.ok) throw new Error("Proxy HTTP " + proxyRes.status);
-        const text = await proxyRes.text();
-        processCSV(text);
-      } catch (proxyErr) {
-        statusEl.innerText = "Error loading data: " + proxyErr.message + ". Please check your internet connection.";
-      }
+      document.getElementById('statusText').innerText = 'Error loading data. Please verify your published CSV link.';
     }
-  }
-
-  function processCSV(text) {
-    const rows = parseCSV(text).slice(1);
-    products = rows.filter(cols => cols[1] && cols[1].trim() !== "").map(cols => {
-      const supportedSrp = cleanNum(cols[10]);
-      const supportOnSrp = cleanNum(cols[11]);
-
-      return {
-        segment: cols[0] || "",
-        model: cols[1] || "",
-        specs: cols[2] || "",
-        period: (cols[3] && cols[3] !== "0") ? cols[3] : "",
-        billing: cleanNum(cols[4]),
-        finalDbp: cleanNum(cols[5]),
-        soh: cleanNum(cols[9]),
-        effectiveSrp: supportedSrp,
-        srp: supportedSrp + supportOnSrp
-      };
-    });
-    renderCards();
   }
 
   function formatINR(num) {
-    return "₹" + Math.round(num).toLocaleString("en-IN");
-  }
-
-  function shareOnWhatsApp(index) {
-    const p = window.currentFilteredProducts[index];
-    if (!p) return;
-
-    const showDealer = document.getElementById("showDealer").checked;
-    const showSRP = document.getElementById("showSRP").checked;
-
-    const waLines = ["*" + p.model + "*", p.specs, ""];
-    if (showDealer) {
-      waLines.push("Billing Price: " + formatINR(p.billing) + " GST Paid.");
-      waLines.push("Effective Activation Price: " + formatINR(p.finalDbp) + " GST Paid.");
-    }
-    if (showSRP && p.srp > 0) {
-      waLines.push("SRP: " + formatINR(p.srp) + " All Inclusive.");
-      waLines.push("Effective SRP: " + formatINR(p.effectiveSrp) + " All Inclusive.");
-    }
-    if (p.period) {
-      waLines.push("Activation Offer Period: " + p.period);
-    }
-
-    const waBase = ["https:", "", "https://whatsapp.com", "send?text="].join("/");
-    window.open(waBase + encodeURIComponent(waLines.join("\n")), "_blank");
+    return '₹' + Math.round(num).toLocaleString('en-IN');
   }
 
   function renderCards() {
-    const query = document.getElementById("searchInput").value.toLowerCase();
-    const showDealer = document.getElementById("showDealer").checked;
-    const showSRP = document.getElementById("showSRP").checked;
-    const onlyInStock = document.getElementById("onlyInStock").checked;
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const showDealer = document.getElementById('showDealer').checked;
+    const showSRP = document.getElementById('showSRP').checked;
+    const onlyInStock = document.getElementById('onlyInStock').checked;
 
     const filtered = products.filter(p => {
       const matchesSearch =
@@ -246,15 +216,37 @@
       return matchesSearch && matchesStock;
     });
 
-    window.currentFilteredProducts = filtered;
+    const countLabel = filtered.length === 1 ? '1 model shown' : `${filtered.length} models shown`;
+    document.getElementById('statusText').innerHTML = `<strong>${countLabel}</strong> • Live Google Sheet`;
 
-    const countLabel = filtered.length === 1 ? "1 model shown" : filtered.length + " models shown";
-    document.getElementById("statusText").innerHTML = "<strong>" + countLabel + "</strong> • Live Google Sheet";
+    const grid = document.getElementById('cardsGrid');
+    grid.innerHTML = '';
 
-    const grid = document.getElementById("cardsGrid");
-    grid.innerHTML = "";
+    filtered.forEach(p => {
+      const bPrice = formatINR(p.billing);
+      const aPrice = formatINR(p.finalDbp);
+      const sPrice = formatINR(p.srp);
+      const esPrice = formatINR(p.effectiveSrp);
 
-    filtered.forEach((p, idx) => {
-      const card = document.createElement("div");
-      card.className = "card";
+      let segmentHTML = p.segment ? `<div class="segment-tag">${p.segment}</div>` : '';
+      let sohHTML = p.soh > 0
+        ? `<div class="soh-badge soh-in">SOH: ${p.soh}</div>`
+        : `<div class="soh-badge soh-out">Out of Stock (SOH: 0)</div>`;
 
+      let dealerHTML = showDealer ? `
+        <div class="price-block">
+          <div class="billing-price">Billing Price: ${bPrice} GST Paid.</div>
+          <div class="activation-price">Effective Activation Price: ${aPrice}<br>GST Paid.</div>
+        </div>` : '';
+
+      let srpHTML = showSRP ? `
+        <div class="srp-box">
+          <div><strong>SRP:</strong> ${sPrice} All Inclusive.</div>
+          <div><strong>Effective SRP:</strong> ${esPrice} All Inclusive.</div>
+        </div>` : '';
+
+      let offerHTML = p.period ? `<div class="offer-pill">Activation Offer Period: ${p.period}</div>` : '';
+
+      // WhatsApp message (SOH excluded so stock counts stay private)
+      let waLines = [`*${p.model}*`, p.specs, ''];
+      if (showDealer) {
