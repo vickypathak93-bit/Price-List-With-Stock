@@ -79,12 +79,21 @@
       border: 1px solid #dbeafe; padding: 6px 12px; border-radius: 6px;
       font-size: 0.82rem; font-weight: 600; margin-bottom: 16px;
     }
+    .btn-group {
+      display: flex; flex-direction: column; gap: 8px;
+    }
     .wa-btn {
       width: 100%; background-color: #16803c; color: #ffffff; border: none;
       padding: 12px; border-radius: 8px; font-size: 0.92rem; font-weight: 700;
       cursor: pointer; text-align: center; display: block;
     }
     .wa-btn:hover { background-color: #146c32; }
+    .copy-img-btn {
+      width: 100%; background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+      padding: 9px; border-radius: 8px; font-size: 0.84rem; font-weight: 700;
+      cursor: pointer; text-align: center; display: block;
+    }
+    .copy-img-btn:hover { background-color: #dbeafe; }
   </style>
 </head>
 <body>
@@ -160,7 +169,7 @@
     const trimmed = url.trim();
     const match = trimmed.match(/(?:\/d\/|id=)([a-zA-Z0-9_-]{25,})/);
     if (match && trimmed.includes("drive.google.com")) {
-      return "https://drive.google.com/thumbnail?id=" + match[1] + "&sz=w600";
+      return "https://drive.google.com/thumbnail?id=" + match[1] + "&sz=w800";
     }
     return trimmed;
   }
@@ -205,6 +214,7 @@
         soh: cleanNum(cols[9]),
         effectiveSrp: supportedSrp,
         srp: supportedSrp + supportOnSrp,
+        rawImageUrl: rawImg.trim(),
         imageUrl: convertDriveLink(rawImg)
       };
     });
@@ -222,7 +232,7 @@
     return el;
   }
 
-  function shareOnWhatsApp(p) {
+  function buildWhatsAppText(p) {
     const showDealer = document.getElementById("showDealer").checked;
     const showSRP = document.getElementById("showSRP").checked;
 
@@ -238,9 +248,75 @@
     if (p.period) {
       waLines.push("Activation Offer Period: " + p.period);
     }
+    if (p.imageUrl && p.imageUrl.startsWith("http")) {
+      waLines.push("");
+      waLines.push("Product Image: " + p.imageUrl);
+    }
+    return waLines.join("\n");
+  }
 
-    const waUrl = "https://api.whatsapp.com/send?text=" + encodeURIComponent(waLines.join("\n"));
+  async function shareOnWhatsApp(p) {
+    const text = buildWhatsAppText(p);
+
+    // On mobile phones supporting native file sharing, try attaching the actual image file + text
+    if (p.imageUrl && p.imageUrl.startsWith("http") && navigator.canShare && navigator.share) {
+      try {
+        const res = await fetch(p.imageUrl);
+        if (res.ok) {
+          const blob = await res.blob();
+          const ext = blob.type.includes("png") ? "png" : "jpg";
+          const file = new File([blob], p.model.replace(/[^a-zA-Z0-9_-]/g, "_") + "." + ext, { type: blob.type || "image/jpeg" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              text: text
+            });
+            return;
+          }
+        }
+      } catch (e) {
+        // Fallback to standard WhatsApp link if image fetch is blocked by CORS
+      }
+    }
+
+    const waUrl = "https://api.whatsapp.com/send?text=" + encodeURIComponent(text);
     window.open(waUrl, "_blank");
+  }
+
+  async function copyImageForWhatsApp(p, btn) {
+    const originalText = btn.textContent;
+    btn.textContent = "Copying photo...";
+
+    try {
+      const imgEl = btn.closest(".card").querySelector(".product-img");
+      if (!imgEl) throw new Error("No image");
+
+      const canvas = document.createElement("canvas");
+      canvas.width = imgEl.naturalWidth || 600;
+      canvas.height = imgEl.naturalHeight || 400;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob })
+      ]);
+
+      btn.textContent = "Copied! Paste (Ctrl+V) in WhatsApp";
+      setTimeout(() => { btn.textContent = originalText; }, 3500);
+    } catch (err) {
+      // Fallback: copy image link if browser blocks canvas clipboard
+      if (navigator.clipboard && p.imageUrl) {
+        await navigator.clipboard.writeText(p.imageUrl);
+        btn.textContent = "Image Link Copied!";
+        setTimeout(() => { btn.textContent = originalText; }, 3000);
+      } else {
+        btn.textContent = "Right-click photo > Copy image";
+        setTimeout(() => { btn.textContent = originalText; }, 3000);
+      }
+    }
   }
 
   function renderCards() {
@@ -280,14 +356,25 @@
       topRow.appendChild(makeEl("div", sohClass, sohText));
       topContent.appendChild(topRow);
 
+      let hasValidImg = false;
       if (p.imageUrl && p.imageUrl.startsWith("http")) {
+        hasValidImg = true;
         const imgWrap = makeEl("div", "product-img-wrap");
         const img = document.createElement("img");
         img.className = "product-img";
+        img.crossOrigin = "anonymous";
         img.src = p.imageUrl;
         img.alt = p.model;
         img.loading = "lazy";
-        img.onerror = function() { imgWrap.style.display = "none"; };
+        img.onerror = function() {
+          // Retry without crossOrigin if server blocks anonymous CORS header
+          if (img.crossOrigin) {
+            img.removeAttribute("crossorigin");
+            img.src = p.imageUrl;
+          } else {
+            imgWrap.style.display = "none";
+          }
+        };
         imgWrap.appendChild(img);
         topContent.appendChild(imgWrap);
       }
@@ -321,11 +408,20 @@
         topContent.appendChild(makeEl("div", "offer-pill", "Activation Offer Period: " + p.period));
       }
 
+      const btnGroup = makeEl("div", "btn-group");
+
       const waBtn = makeEl("button", "wa-btn", "Share on WhatsApp");
       waBtn.onclick = function() { shareOnWhatsApp(p); };
+      btnGroup.appendChild(waBtn);
+
+      if (hasValidImg) {
+        const copyImgBtn = makeEl("button", "copy-img-btn", "Copy Photo to Paste in WhatsApp");
+        copyImgBtn.onclick = function() { copyImageForWhatsApp(p, copyImgBtn); };
+        btnGroup.appendChild(copyImgBtn);
+      }
 
       card.appendChild(topContent);
-      card.appendChild(waBtn);
+      card.appendChild(btnGroup);
       grid.appendChild(card);
     });
   }
