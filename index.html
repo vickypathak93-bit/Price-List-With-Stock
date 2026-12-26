@@ -95,7 +95,7 @@
 
 <header>
   <h1>Price-List-With-Stock</h1>
-  <p>Latest billing &amp; activation prices</p>
+  <p>Latest billing, activation prices &amp; live SOH</p>
 </header>
 
 <div class="container">
@@ -116,7 +116,6 @@
 </div>
 
 <script>
-  // PASTE YOUR GOOGLE SHEET CSV LINK INSIDE THE QUOTES BELOW
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAGqT6YQhDe8NTEOLQGZCECBFcs8hwfGnfMCJl7zYFlziL_ugTL2EhtNF-h-_rXjux1jjlQizyuXj1/pub?gid=0&single=true&output=csv";
   let products = [];
 
@@ -175,7 +174,7 @@
           segment: cols[0] || '',
           model: cols[1] || '',
           specs: cols[2] || '',
-          period: cols[3] || '',
+          period: (cols[3] && cols[3] !== '0') ? cols[3] : '',
           billing: cleanNum(cols[4]),
           finalDbp: cleanNum(cols[5]),
           soh: cleanNum(cols[9]),
@@ -185,7 +184,7 @@
       });
       renderCards();
     } catch (err) {
-      document.getElementById('statusText').innerText = 'Error loading data. Check that your Google Sheet is published as CSV.';
+      document.getElementById('statusText').innerText = 'Error loading data. Please check your internet connection and click Refresh.';
     }
   }
 
@@ -231,7 +230,7 @@
           <div class="activation-price">Effective Activation Price: ${aPrice}<br>GST Paid.</div>
         </div>` : '';
 
-      const srpHTML = showSRP ? `
+      const srpHTML = (showSRP && p.srp > 0) ? `
         <div class="srp-box">
           <div><strong>SRP:</strong> ${sPrice} All Inclusive.</div>
           <div><strong>Effective SRP:</strong> ${esPrice} All Inclusive.</div>
@@ -244,16 +243,9 @@
         waLines.push(`Billing Price: ${bPrice} GST Paid.`);
         waLines.push(`Effective Activation Price: ${aPrice} GST Paid.`);
       }
-      if (showSRP) {
+      if (showSRP && p.srp > 0) {
         waLines.push(`SRP: ${sPrice} All Inclusive.`);
         waLines.push(`Effective SRP: ${esPrice} All Inclusive.`);
       }
       if (p.period) waLines.push(`Activation Offer Period: ${p.period}`);
 
-      const waUrl = "https://wa.me" + encodeURIComponent(waLines.join('\n'));
-
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div>
-          <div class="card-top-row">
