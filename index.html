@@ -55,10 +55,21 @@
       padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
       display: flex; flex-direction: column; justify-content: space-between;
     }
+    .card-top-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 8px;
+    }
     .segment-tag {
       display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
-      color: #2563eb; background: #eff6ff; padding: 3px 8px; border-radius: 4px; margin-bottom: 6px;
+      color: #2563eb; background: #eff6ff; padding: 3px 8px; border-radius: 4px;
     }
+    .soh-badge {
+      display: inline-block; font-size: 0.75rem; font-weight: 700;
+      padding: 3px 8px; border-radius: 4px; margin-left: auto;
+    }
+    .soh-in { color: #15803d; background: #dcfce7; }
+    .soh-out { color: #b91c1c; background: #fee2e2; }
+
     .model-title { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 10px 0; }
     .specs { font-size: 0.8rem; color: #475569; line-height: 1.45; margin-bottom: 18px; }
 
@@ -106,6 +117,7 @@
     <strong>Show prices:</strong>
     <label><input type="checkbox" id="showDealer" checked onchange="renderCards()"> Dealer Price</label>
     <label><input type="checkbox" id="showSRP" checked onchange="renderCards()"> SRP</label>
+    <label><input type="checkbox" id="onlyInStock" onchange="renderCards()"> In Stock Only (SOH &gt; 0)</label>
   </div>
 
   <div class="status-line" id="statusText">Loading live prices...</div>
@@ -174,6 +186,7 @@
           period: cols[3] || '',            // Col D: Period
           billing: cleanNum(cols[4]),       // Col E: Billing Price
           finalDbp: cleanNum(cols[5]),      // Col F: Final DBP
+          soh: cleanNum(cols[9]),           // Col J: SOH
           effectiveSrp: supportedSrp,       // Col K: Supported SRP
           srp: supportedSrp + supportOnSrp  // Col K + Col L = Full SRP
         };
@@ -192,12 +205,16 @@
     const query = document.getElementById('searchInput').value.toLowerCase();
     const showDealer = document.getElementById('showDealer').checked;
     const showSRP = document.getElementById('showSRP').checked;
+    const onlyInStock = document.getElementById('onlyInStock').checked;
 
-    const filtered = products.filter(p =>
-      p.model.toLowerCase().includes(query) ||
-      p.specs.toLowerCase().includes(query) ||
-      p.segment.toLowerCase().includes(query)
-    );
+    const filtered = products.filter(p => {
+      const matchesSearch =
+        p.model.toLowerCase().includes(query) ||
+        p.specs.toLowerCase().includes(query) ||
+        p.segment.toLowerCase().includes(query);
+      const matchesStock = !onlyInStock || p.soh > 0;
+      return matchesSearch && matchesStock;
+    });
 
     const countLabel = filtered.length === 1 ? '1 model shown' : `${filtered.length} models shown`;
     document.getElementById('statusText').innerHTML = `<strong>${countLabel}</strong> • Live Google Sheet`;
@@ -212,6 +229,9 @@
       const esPrice = formatINR(p.effectiveSrp);
 
       let segmentHTML = p.segment ? `<div class="segment-tag">${p.segment}</div>` : '';
+      let sohHTML = p.soh > 0
+        ? `<div class="soh-badge soh-in">SOH: ${p.soh}</div>`
+        : `<div class="soh-badge soh-out">Out of Stock (SOH: 0)</div>`;
 
       let dealerHTML = showDealer ? `
         <div class="price-block">
@@ -227,37 +247,6 @@
 
       let offerHTML = p.period ? `<div class="offer-pill">Activation Offer Period: ${p.period}</div>` : '';
 
-      // Clean WhatsApp message without bag notes
+      // WhatsApp message (SOH excluded so stock counts stay private)
       let waLines = [`*${p.model}*`, p.specs, ''];
       if (showDealer) {
-        waLines.push(`Billing Price: ${bPrice} GST Paid.`);
-        waLines.push(`Effective Activation Price: ${aPrice} GST Paid.`);
-      }
-      if (showSRP) {
-        waLines.push(`SRP: ${sPrice} All Inclusive.`);
-        waLines.push(`Effective SRP: ${esPrice} All Inclusive.`);
-      }
-      if (p.period) waLines.push(`Activation Offer Period: ${p.period}`);
-
-      const waUrl = `https://wa.me{encodeURIComponent(waLines.join('\n'))}`;
-
-      grid.innerHTML += `
-        <div class="card">
-          <div>
-            ${segmentHTML}
-            <div class="model-title">${p.model}</div>
-            <div class="specs">${p.specs}</div>
-            ${dealerHTML}
-            ${srpHTML}
-            ${offerHTML}
-          </div>
-          <a href="${waUrl}" target="_blank" class="wa-btn">Share on WhatsApp</a>
-        </div>
-      `;
-    });
-  }
-
-  fetchData();
-</script>
-</body>
-</html>
