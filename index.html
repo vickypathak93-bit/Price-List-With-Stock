@@ -5,57 +5,111 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Price-List-With-Stock</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; color: #1e293b; }
-    header { background: #0f172a; color: white; padding: 20px; }
-    header h2 { margin: 0 0 5px 0; font-size: 1.5rem; }
-    header Speciation { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
-    .container { padding: 16px; max-width: 800px; margin: auto; }
-    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    input[type="text"] { flex: 1; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
-    button { background: #2563eb; color: white; border: none; padding: 0 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-    .card { background: white; padding: 14px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 12px; }
-    .checkbox-group { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; }
-    label { display: flex; align-items: center; gap: 6px; font-weight: 500; cursor: pointer; }
-    .hint { font-size: 0.8rem; color: #64748b; margin-top: 8px; }
-    .item-card { background: white; padding: 14px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #2563eb; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-    .item-title { font-weight: bold; font-size: 1.05rem; margin-bottom: 4px; }
-    .item-config { color: #475569; font-size: 0.9rem; margin-bottom: 8px; }
-    .prices { display: flex; gap: 16px; font-weight: bold; color: #0f172a; }
-    .footer { text-align: center; color: #64748b; font-size: 0.85rem; margin-top: 24px; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background-color: #f1f5f9; color: #0f172a; }
+    
+    /* Header */
+    header { background-color: #0b132b; color: #ffffff; padding: 20px 32px; }
+    header h1 { margin: 0 0 4px 0; font-size: 1.5rem; font-weight: 700; }
+    header p { margin: 0; color: #94a3b8; font-size: 0.9rem; }
+
+    /* Main Container */
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+
+    /* Search Bar */
+    .search-row { display: flex; gap: 12px; margin-bottom: 14px; }
+    .search-row input {
+      flex: 1; padding: 12px 16px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.95rem; background: #fff; outline: none;
+    }
+    .search-row input:focus { border-color: #2563eb; }
+    .search-row button {
+      background-color: #2563eb; color: #fff; border: none; padding: 0 22px;
+      border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .search-row button:hover { background-color: #1d4ed8; }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 14px 20px; margin-bottom: 12px; display: flex; flex-wrap: wrap;
+      align-items: center; gap: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .filter-bar strong { font-size: 0.95rem; color: #0f172a; }
+    .filter-bar label {
+      display: flex; align-items: center; gap: 8px; font-size: 0.92rem;
+      font-weight: 600; color: #1e293b; cursor: pointer;
+    }
+    .filter-bar input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer; }
+
+    /* Status Line */
+    .status-line { color: #475569; font-size: 0.92rem; margin: 18px 0 14px 0; font-weight: 500; }
+
+    /* Product Cards Grid */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .segment-tag {
+      display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      color: #2563eb; background: #eff6ff; padding: 3px 8px; border-radius: 4px; margin-bottom: 6px;
+    }
+    .model-title { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 10px 0; }
+    .specs { font-size: 0.8rem; color: #475569; line-height: 1.45; margin-bottom: 18px; }
+
+    /* Price Sections */
+    .price-block { margin-bottom: 14px; }
+    .billing-price { font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+    .activation-price { font-size: 1.05rem; font-weight: 800; color: #15803d; line-height: 1.3; }
+
+    .srp-box {
+      background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 10px 14px; margin-bottom: 14px; font-size: 0.9rem; line-height: 1.5;
+    }
+    .srp-box strong { color: #0f172a; }
+
+    /* Offer Pill */
+    .offer-pill {
+      display: inline-block; background-color: #eff6ff; color: #1e293b;
+      border: 1px solid #dbeafe; padding: 6px 12px; border-radius: 6px;
+      font-size: 0.82rem; font-weight: 600; margin-bottom: 16px;
+    }
+
+    /* WhatsApp Button */
+    .wa-btn {
+      width: 100%; background-color: #16803c; color: #ffffff; border: none;
+      padding: 12px; border-radius: 8px; font-size: 0.92rem; font-weight: 700;
+      cursor: pointer; text-align: center; text-decoration: none; display: block;
+    }
+    .wa-btn:hover { background-color: #146c32; }
   </style>
 </head>
 <body>
 
 <header>
   <h1>Price-List-With-Stock</h1>
-  <p>Latest billing & activation prices</p>
+  <p>Latest billing &amp; activation prices</p>
 </header>
 
 <div class="container">
   <div class="search-row">
-    <input type="text" id="searchInput" placeholder="Search model number or configuration..." onkeyup="renderData()">
+    <input type="text" id="searchInput" placeholder="Search model number, segment, or configuration..." onkeyup="renderCards()">
     <button onclick="fetchData()">Refresh</button>
   </div>
 
-  <div class="card checkbox-group">
+  <div class="filter-bar">
     <strong>Show prices:</strong>
-    <label><input type="checkbox" id="showBilling Price" checked onchange="renderData()"> Billing Price</label>
-    <label><input type="checkbox" id="showFinal DBP" checked onchange="renderData()"> Final DBP</label>
+    <label><input type="checkbox" id="showDealer" checked onchange="renderCards()"> Dealer Price</label>
+    <label><input type="checkbox" id="showSRP" checked onchange="renderCards()"> SRP</label>
   </div>
 
-  <div class="card">
-    <div class="checkbox-group">
-      <strong>Add bag:</strong>
-      <label><input type="checkbox" id="regBag" onchange="toggleBag('regBag')"> Regular Bag (+₹750)</label>
-      <label><input type="checkbox" id="tufBag" onchange="toggleBag('tufBag')"> TUF Bag (+₹1,200)</label>
-    </div>
-    <div class="hint">Choose one bag or leave both unchecked</div>
-  </div>
-
-  <div id="status">Fetching latest prices...</div>
-  <div id="results"></div>
-
-  <div class="footer">Prices are fetched from the live Google Sheet.</div>
+  <div class="status-line" id="statusText">Loading live prices...</div>
+  <div class="grid" id="cardsGrid"></div>
 </div>
 
 <script>
@@ -63,60 +117,141 @@
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAGqT6YQhDe8NTEOLQGZCECBFcs8hwfGnfMCJl7zYFlziL_ugTL2EhtNF-h-_rXjux1jjlQizyuXj1/pub?gid=0&single=true&output=csv";
   let products = [];
 
+  function parseCSV(text) {
+    const rows = [];
+    let currentRow = [];
+    let currentVal = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      const nextChar = text[i + 1];
+
+      if (char === '"' && inQuotes && nextChar === '"') {
+        currentVal += '"';
+        i++;
+      } else if (char === '"') {
+        inQuotes = !inQuotes;
+      } else if (char === ',' && !inQuotes) {
+        currentRow.push(currentVal.trim());
+        currentVal = '';
+      } else if ((char === '\n' || (char === '\r' && nextChar === '\n')) && !inQuotes) {
+        if (char === '\r') i++;
+        currentRow.push(currentVal.trim());
+        rows.push(currentRow);
+        currentRow = [];
+        currentVal = '';
+      } else {
+        currentVal += char;
+      }
+    }
+    if (currentVal || currentRow.length > 0) {
+      currentRow.push(currentVal.trim());
+      rows.push(currentRow);
+    }
+    return rows;
+  }
+
+  function cleanNum(val) {
+    return parseFloat((val || '0').replace(/[^0-9.-]/g, '')) || 0;
+  }
+
   async function fetchData() {
-    document.getElementById('status').style.display = 'block';
+    document.getElementById('statusText').innerText = 'Refreshing live Google Sheet...';
     try {
-      const response = await fetch(SHEET_CSV_URL + "&t=" + new Date().getTime());
+      const response = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
       const text = await response.text();
-      const rows = text.split('\n').slice(1); // Skip header row
-      products = rows.filter(r => r.trim() !== '').map(row => {
-        const cols = row.split(',');
+      const rows = parseCSV(text).slice(1); // Skip Row 1 headers
+
+      products = rows.filter(cols => cols[1] && cols[1].trim() !== '').map(cols => {
+        const supportedSrp = cleanNum(cols[10]); // Column K: Supported SRP
+        const supportOnSrp = cleanNum(cols[11]); // Column L: Support on SRP
+
         return {
-          model: cols[0]?.trim() || '',
-          config: cols[1]?.trim() || '',
-          dealer: parseFloat(cols[2]) || 0,
-          NLC: parseFloat(cols[3]) || 0
+          segment: cols[0] || '',           // Col A: Segment
+          model: cols[1] || '',             // Col B: Model Name
+          specs: cols[2] || '',             // Col C: Speciation
+          period: cols[3] || '',            // Col D: Period
+          billing: cleanNum(cols[4]),       // Col E: Billing Price
+          finalDbp: cleanNum(cols[5]),      // Col F: Final DBP
+          effectiveSrp: supportedSrp,       // Col K: Supported SRP
+          srp: supportedSrp + supportOnSrp  // Col K + Col L = Full SRP
         };
       });
-      document.getElementById('status').style.display = 'none';
-      renderData();
-    } catch (error) {
-      document.getElementById('status').innerText = 'Error loading prices. Check your CSV link.';
+      renderCards();
+    } catch (err) {
+      document.getElementById('statusText').innerText = 'Error loading data. Please verify your published CSV link.';
     }
   }
 
-  function toggleBag(selectedId) {
-    if (selectedId === 'regBag' && document.getElementById('regBag').checked) {
-      document.getElementById('tufBag').checked = false;
-    } else if (selectedId === 'tufBag' && document.getElementById('tufBag').checked) {
-      document.getElementById('regBag').checked = false;
-    }
-    renderData();
+  function formatINR(num) {
+    return '₹' + Math.round(num).toLocaleString('en-IN');
   }
 
-  function renderData() {
+  function renderCards() {
     const query = document.getElementById('searchInput').value.toLowerCase();
-    const showBilling Price = document.getElementById('showBilling Price').checked;
-    const showFinal DBP = document.getElementById('showFinal DBP').checked;
-    const bagCost = document.getElementById('regBag').checked ? 750 : (document.getElementById('tufBag').checked ? 1200 : 0);
+    const showDealer = document.getElementById('showDealer').checked;
+    const showSRP = document.getElementById('showSRP').checked;
 
-    const container = document.getElementById('results');
-    container.innerHTML = '';
-
-    const filtered = products.filter(p => 
-      p.model.toLowerCase().includes(query) || p.config.toLowerCase().includes(query)
+    const filtered = products.filter(p =>
+      p.model.toLowerCase().includes(query) ||
+      p.specs.toLowerCase().includes(query) ||
+      p.segment.toLowerCase().includes(query)
     );
 
-    filtered.forEach(p => {
-      let priceHtml = '';
-      if (showBilling Price) priceHtml += `<span>Billing Price: ₹${(p.Billing Price + bagCost).toLocaleString('en-IN')}</span>`;
-      if (showFinal DBP) priceHtml += `<span>Final DBP: ₹${(p.Final DBP + bagCost).toLocaleString('en-IN')}</span>`;
+    const countLabel = filtered.length === 1 ? '1 model shown' : `${filtered.length} models shown`;
+    document.getElementById('statusText').innerHTML = `<strong>${countLabel}</strong> • Live Google Sheet`;
 
-      container.innerHTML += `
-        <div class="item-card">
-          <div class="item-title">${p.model}</div>
-          <div class="item-config">${p.config}</div>
-          <div class="prices">${priceHtml}</div>
+    const grid = document.getElementById('cardsGrid');
+    grid.innerHTML = '';
+
+    filtered.forEach(p => {
+      const bPrice = formatINR(p.billing);
+      const aPrice = formatINR(p.finalDbp);
+      const sPrice = formatINR(p.srp);
+      const esPrice = formatINR(p.effectiveSrp);
+
+      let segmentHTML = p.segment ? `<div class="segment-tag">${p.segment}</div>` : '';
+
+      let dealerHTML = showDealer ? `
+        <div class="price-block">
+          <div class="billing-price">Billing Price: ${bPrice} GST Paid.</div>
+          <div class="activation-price">Effective Activation Price: ${aPrice}<br>GST Paid.</div>
+        </div>` : '';
+
+      let srpHTML = showSRP ? `
+        <div class="srp-box">
+          <div><strong>SRP:</strong> ${sPrice} All Inclusive.</div>
+          <div><strong>Effective SRP:</strong> ${esPrice} All Inclusive.</div>
+        </div>` : '';
+
+      let offerHTML = p.period ? `<div class="offer-pill">Activation Offer Period: ${p.period}</div>` : '';
+
+      // Clean WhatsApp message without bag notes
+      let waLines = [`*${p.model}*`, p.specs, ''];
+      if (showDealer) {
+        waLines.push(`Billing Price: ${bPrice} GST Paid.`);
+        waLines.push(`Effective Activation Price: ${aPrice} GST Paid.`);
+      }
+      if (showSRP) {
+        waLines.push(`SRP: ${sPrice} All Inclusive.`);
+        waLines.push(`Effective SRP: ${esPrice} All Inclusive.`);
+      }
+      if (p.period) waLines.push(`Activation Offer Period: ${p.period}`);
+
+      const waUrl = `https://wa.me{encodeURIComponent(waLines.join('\n'))}`;
+
+      grid.innerHTML += `
+        <div class="card">
+          <div>
+            ${segmentHTML}
+            <div class="model-title">${p.model}</div>
+            <div class="specs">${p.specs}</div>
+            ${dealerHTML}
+            ${srpHTML}
+            ${offerHTML}
+          </div>
+          <a href="${waUrl}" target="_blank" class="wa-btn">Share on WhatsApp</a>
         </div>
       `;
     });
