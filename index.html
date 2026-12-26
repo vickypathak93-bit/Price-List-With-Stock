@@ -45,7 +45,7 @@
     }
     .card-top-row {
       display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; margin-bottom: 8px;
+      gap: 8px; margin-bottom: 12px;
     }
     .segment-tag {
       display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
@@ -57,6 +57,14 @@
     }
     .soh-in { color: #15803d; background: #dcfce7; }
     .soh-out { color: #b91c1c; background: #fee2e2; }
+    .product-img-wrap {
+      width: 100%; height: 180px; background: #f8fafc; border: 1px solid #f1f5f9;
+      border-radius: 8px; margin-bottom: 14px; display: flex; align-items: center;
+      justify-content: center; overflow: hidden; padding: 8px;
+    }
+    .product-img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+    }
     .model-title { font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 10px 0; }
     .specs { font-size: 0.8rem; color: #475569; line-height: 1.45; margin-bottom: 18px; }
     .price-block { margin-bottom: 14px; }
@@ -147,6 +155,16 @@
     return parseFloat((val || "0").replace(/[^0-9.-]/g, "")) || 0;
   }
 
+  function convertDriveLink(url) {
+    if (!url) return "";
+    const trimmed = url.trim();
+    const match = trimmed.match(/(?:\/d\/|id=)([a-zA-Z0-9_-]{25,})/);
+    if (match && trimmed.includes("drive.google.com")) {
+      return "https://drive.google.com/thumbnail?id=" + match[1] + "&sz=w600";
+    }
+    return trimmed;
+  }
+
   async function fetchData() {
     const statusEl = document.getElementById("statusText");
     statusEl.textContent = "Connecting to Google Sheet...";
@@ -175,6 +193,7 @@
     products = rows.filter(cols => cols[1] && cols[1].trim() !== "").map(cols => {
       const supportedSrp = cleanNum(cols[10]);
       const supportOnSrp = cleanNum(cols[11]);
+      const rawImg = cols[12] || "";
 
       return {
         segment: cols[0] || "",
@@ -185,7 +204,8 @@
         finalDbp: cleanNum(cols[5]),
         soh: cleanNum(cols[9]),
         effectiveSrp: supportedSrp,
-        srp: supportedSrp + supportOnSrp
+        srp: supportedSrp + supportOnSrp,
+        imageUrl: convertDriveLink(rawImg)
       };
     });
     renderCards();
@@ -259,6 +279,18 @@
       const sohText = p.soh > 0 ? "SOH: " + p.soh : "Out of Stock (SOH: 0)";
       topRow.appendChild(makeEl("div", sohClass, sohText));
       topContent.appendChild(topRow);
+
+      if (p.imageUrl && p.imageUrl.startsWith("http")) {
+        const imgWrap = makeEl("div", "product-img-wrap");
+        const img = document.createElement("img");
+        img.className = "product-img";
+        img.src = p.imageUrl;
+        img.alt = p.model;
+        img.loading = "lazy";
+        img.onerror = function() { imgWrap.style.display = "none"; };
+        imgWrap.appendChild(img);
+        topContent.appendChild(imgWrap);
+      }
 
       topContent.appendChild(makeEl("div", "model-title", p.model));
       topContent.appendChild(makeEl("div", "specs", p.specs));
