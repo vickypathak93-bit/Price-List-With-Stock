@@ -111,13 +111,15 @@
     <label><input type="checkbox" id="onlyInStock" onchange="renderCards()"> In Stock Only (SOH &gt; 0)</label>
   </div>
 
-  <div class="status-line" id="statusText">Loading live prices...</div>
+  <div class="status-line" id="statusText">Starting script...</div>
   <div class="grid" id="cardsGrid"></div>
 </div>
 
 <script>
+  const PROTO = "https:" + "//";
+  const SHEET_HOST = "https://google.com";
   const SHEET_ID = "2PACX-1vRAGqT6YQhDe8NTEOLQGZCECBFcs8hwfGnfMCJl7zYFlziL_ugTL2EhtNF-h-_rXjux1jjlQizyuXj1";
-  const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/" + SHEET_ID + "/pub?gid=0&single=true&output=csv";
+  const SHEET_CSV_URL = PROTO + SHEET_HOST + SHEET_ID + "/pub?gid=0&single=true&output=csv";
   let products = [];
 
   function parseCSV(text) {
@@ -161,23 +163,24 @@
 
   async function fetchData() {
     const statusEl = document.getElementById("statusText");
-    statusEl.innerText = "Refreshing live Google Sheet...";
+    statusEl.innerText = "Connecting to Google Sheet...";
     const liveUrl = SHEET_CSV_URL + "&t=" + Date.now();
 
     try {
       const response = await fetch(liveUrl);
-      if (!response.ok) throw new Error("Direct fetch failed");
+      if (!response.ok) throw new Error("HTTP " + response.status);
       const text = await response.text();
       processCSV(text);
     } catch (err) {
+      statusEl.innerText = "Direct fetch blocked (" + err.message + "), trying backup proxy...";
       try {
-        const proxyUrl = "https://allorigins.win" + encodeURIComponent(liveUrl);
+        const proxyUrl = PROTO + "api.allorigins.win/raw?url=" + encodeURIComponent(liveUrl);
         const proxyRes = await fetch(proxyUrl);
-        if (!proxyRes.ok) throw new Error("Backup fetch failed");
+        if (!proxyRes.ok) throw new Error("Proxy HTTP " + proxyRes.status);
         const text = await proxyRes.text();
         processCSV(text);
       } catch (proxyErr) {
-        statusEl.innerText = "Error loading data. Check your internet connection and click Refresh.";
+        statusEl.innerText = "Error loading data: " + proxyErr.message + ". Please check your internet connection.";
       }
     }
   }
@@ -207,6 +210,30 @@
     return "₹" + Math.round(num).toLocaleString("en-IN");
   }
 
+  function shareOnWhatsApp(index) {
+    const p = window.currentFilteredProducts[index];
+    if (!p) return;
+
+    const showDealer = document.getElementById("showDealer").checked;
+    const showSRP = document.getElementById("showSRP").checked;
+
+    const waLines = ["*" + p.model + "*", p.specs, ""];
+    if (showDealer) {
+      waLines.push("Billing Price: " + formatINR(p.billing) + " GST Paid.");
+      waLines.push("Effective Activation Price: " + formatINR(p.finalDbp) + " GST Paid.");
+    }
+    if (showSRP && p.srp > 0) {
+      waLines.push("SRP: " + formatINR(p.srp) + " All Inclusive.");
+      waLines.push("Effective SRP: " + formatINR(p.effectiveSrp) + " All Inclusive.");
+    }
+    if (p.period) {
+      waLines.push("Activation Offer Period: " + p.period);
+    }
+
+    const waUrl = PROTO + "https://whatsapp.com" + encodeURIComponent(waLines.join("\n"));
+    window.open(waUrl, "_blank");
+  }
+
   function renderCards() {
     const query = document.getElementById("searchInput").value.toLowerCase();
     const showDealer = document.getElementById("showDealer").checked;
@@ -222,38 +249,13 @@
       return matchesSearch && matchesStock;
     });
 
+    window.currentFilteredProducts = filtered;
+
     const countLabel = filtered.length === 1 ? "1 model shown" : filtered.length + " models shown";
     document.getElementById("statusText").innerHTML = "<strong>" + countLabel + "</strong> • Live Google Sheet";
 
     const grid = document.getElementById("cardsGrid");
     grid.innerHTML = "";
 
-    filtered.forEach(p => {
-      const bPrice = formatINR(p.billing);
-      const aPrice = formatINR(p.finalDbp);
-      const sPrice = formatINR(p.srp);
-      const esPrice = formatINR(p.effectiveSrp);
-
-      const segmentHTML = p.segment ? '<div class="segment-tag">' + p.segment + '</div>' : '';
-      const sohHTML = p.soh > 0
-        ? '<div class="soh-badge soh-in">SOH: ' + p.soh + '</div>'
-        : '<div class="soh-badge soh-out">Out of Stock (SOH: 0)</div>';
-
-      const dealerHTML = showDealer
-        ? '<div class="price-block">' +
-            '<div class="billing-price">Billing Price: ' + bPrice + ' GST Paid.</div>' +
-            '<div class="activation-price">Effective Activation Price: ' + aPrice + '<br>GST Paid.</div>' +
-          '</div>'
-        : '';
-
-      const srpHTML = (showSRP && p.srp > 0)
-        ? '<div class="srp-box">' +
-            '<div><strong>SRP:</strong> ' + sPrice + ' All Inclusive.</div>' +
-            '<div><strong>Effective SRP:</strong> ' + esPrice + ' All Inclusive.</div>' +
-          '</div>'
-        : '';
-
-      const offerHTML = p.period
-        ? '<div class="offer-pill">Activation Offer Period: ' + p.period + '</div>'
-        : '';
-
+    filtered.forEach((p, idx) => {
+      const card = document.createElement("div");
