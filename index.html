@@ -159,33 +159,47 @@
   }
 
   async function fetchData() {
-    document.getElementById('statusText').innerText = 'Refreshing live Google Sheet...';
+    const statusEl = document.getElementById('statusText');
+    statusEl.innerText = 'Refreshing live Google Sheet...';
+    const liveUrl = SHEET_CSV_URL + "&t=" + Date.now();
+
     try {
-      const separator = SHEET_CSV_URL.includes('?') ? '&' : '?';
-      const response = await fetch(SHEET_CSV_URL + separator + "t=" + Date.now());
+      let response = await fetch(liveUrl);
+      if (!response.ok) throw new Error('Direct fetch blocked');
       const text = await response.text();
-      const rows = parseCSV(text).slice(1);
-
-      products = rows.filter(cols => cols[1] && cols[1].trim() !== '').map(cols => {
-        const supportedSrp = cleanNum(cols[10]);
-        const supportOnSrp = cleanNum(cols[11]);
-
-        return {
-          segment: cols[0] || '',
-          model: cols[1] || '',
-          specs: cols[2] || '',
-          period: (cols[3] && cols[3] !== '0') ? cols[3] : '',
-          billing: cleanNum(cols[4]),
-          finalDbp: cleanNum(cols[5]),
-          soh: cleanNum(cols[9]),
-          effectiveSrp: supportedSrp,
-          srp: supportedSrp + supportOnSrp
-        };
-      });
-      renderCards();
+      processCSV(text);
     } catch (err) {
-      document.getElementById('statusText').innerText = 'Error loading data. Please check your internet connection and click Refresh.';
+      try {
+        const proxyUrl = "https://allorigins.win" + encodeURIComponent(liveUrl);
+        const proxyRes = await fetch(proxyUrl);
+        if (!proxyRes.ok) throw new Error('Proxy fetch failed');
+        const text = await proxyRes.text();
+        processCSV(text);
+      } catch (proxyErr) {
+        statusEl.innerText = 'Error loading data: ' + proxyErr.message + '. Make sure you are connected to the internet.';
+      }
     }
+  }
+
+  function processCSV(text) {
+    const rows = parseCSV(text).slice(1);
+    products = rows.filter(cols => cols[1] && cols[1].trim() !== '').map(cols => {
+      const supportedSrp = cleanNum(cols[10]);
+      const supportOnSrp = cleanNum(cols[11]);
+
+      return {
+        segment: cols[0] || '',
+        model: cols[1] || '',
+        specs: cols[2] || '',
+        period: (cols[3] && cols[3] !== '0') ? cols[3] : '',
+        billing: cleanNum(cols[4]),
+        finalDbp: cleanNum(cols[5]),
+        soh: cleanNum(cols[9]),
+        effectiveSrp: supportedSrp,
+        srp: supportedSrp + supportOnSrp
+      };
+    });
+    renderCards();
   }
 
   function formatINR(num) {
@@ -241,11 +255,3 @@
       const waLines = [`*${p.model}*`, p.specs, ''];
       if (showDealer) {
         waLines.push(`Billing Price: ${bPrice} GST Paid.`);
-        waLines.push(`Effective Activation Price: ${aPrice} GST Paid.`);
-      }
-      if (showSRP && p.srp > 0) {
-        waLines.push(`SRP: ${sPrice} All Inclusive.`);
-        waLines.push(`Effective SRP: ${esPrice} All Inclusive.`);
-      }
-      if (p.period) waLines.push(`Activation Offer Period: ${p.period}`);
-
