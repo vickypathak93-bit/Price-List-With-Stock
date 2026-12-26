@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Price List</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; color: #1e293b; }
+    header { background: #0f172a; color: white; padding: 20px; }
+    header h1 { margin: 0 0 5px 0; font-size: 1.5rem; }
+    header p { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
+    .container { padding: 16px; max-width: 800px; margin: auto; }
+    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input[type="text"] { flex: 1; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+    button { background: #2563eb; color: white; border: none; padding: 0 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .card { background: white; padding: 14px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 12px; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; }
+    label { display: flex; align-items: center; gap: 6px; font-weight: 500; cursor: pointer; }
+    .hint { font-size: 0.8rem; color: #64748b; margin-top: 8px; }
+    .item-card { background: white; padding: 14px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #2563eb; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .item-title { font-weight: bold; font-size: 1.05rem; margin-bottom: 4px; }
+    .item-config { color: #475569; font-size: 0.9rem; margin-bottom: 8px; }
+    .prices { display: flex; gap: 16px; font-weight: bold; color: #0f172a; }
+    .footer { text-align: center; color: #64748b; font-size: 0.85rem; margin-top: 24px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Live Price List</h1>
+  <p>Latest billing & activation prices</p>
+</header>
+
+<div class="container">
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="Search model number or configuration..." onkeyup="renderData()">
+    <button onclick="fetchData()">Refresh</button>
+  </div>
+
+  <div class="card checkbox-group">
+    <strong>Show prices:</strong>
+    <label><input type="checkbox" id="showDealer" checked onchange="renderData()"> Dealer Price</label>
+    <label><input type="checkbox" id="showSRP" checked onchange="renderData()"> SRP</label>
+  </div>
+
+  <div class="card">
+    <div class="checkbox-group">
+      <strong>Add bag:</strong>
+      <label><input type="checkbox" id="regBag" onchange="toggleBag('regBag')"> Regular Bag (+₹800)</label>
+      <label><input type="checkbox" id="tufBag" onchange="toggleBag('tufBag')"> TUF Bag (+₹1,200)</label>
+    </div>
+    <div class="hint">Choose one bag or leave both unchecked</div>
+  </div>
+
+  <div id="status">Fetching latest prices...</div>
+  <div id="results"></div>
+
+  <div class="footer">Prices are fetched from the live Google Sheet.</div>
+</div>
+
+<script>
+  // PASTE YOUR GOOGLE SHEET CSV LINK INSIDE THE QUOTES BELOW
+  const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRAGqT6YQhDe8NTEOLQGZCECBFcs8hwfGnfMCJl7zYFlziL_ugTL2EhtNF-h-_rXjux1jjlQizyuXj1/pub?gid=0&single=true&output=csv";
+  let products = [];
+
+  async function fetchData() {
+    document.getElementById('status').style.display = 'block';
+    try {
+      const response = await fetch(SHEET_CSV_URL + "&t=" + new Date().getTime());
+      const text = await response.text();
+      const rows = text.split('\n').slice(1); // Skip header row
+      products = rows.filter(r => r.trim() !== '').map(row => {
+        const cols = row.split(',');
+        return {
+          model: cols[0]?.trim() || '',
+          config: cols[1]?.trim() || '',
+          dealer: parseFloat(cols[2]) || 0,
+          srp: parseFloat(cols[3]) || 0
+        };
+      });
+      document.getElementById('status').style.display = 'none';
+      renderData();
+    } catch (error) {
+      document.getElementById('status').innerText = 'Error loading prices. Check your CSV link.';
+    }
+  }
+
+  function toggleBag(selectedId) {
+    if (selectedId === 'regBag' && document.getElementById('regBag').checked) {
+      document.getElementById('tufBag').checked = false;
+    } else if (selectedId === 'tufBag' && document.getElementById('tufBag').checked) {
+      document.getElementById('regBag').checked = false;
+    }
+    renderData();
+  }
+
+  function renderData() {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    const showDealer = document.getElementById('showDealer').checked;
+    const showSRP = document.getElementById('showSRP').checked;
+    const bagCost = document.getElementById('regBag').checked ? 800 : (document.getElementById('tufBag').checked ? 1200 : 0);
+
+    const container = document.getElementById('results');
+    container.innerHTML = '';
+
+    const filtered = products.filter(p => 
+      p.model.toLowerCase().includes(query) || p.config.toLowerCase().includes(query)
+    );
+
+    filtered.forEach(p => {
+      let priceHtml = '';
+      if (showDealer) priceHtml += `<span>Dealer: ₹${(p.dealer + bagCost).toLocaleString('en-IN')}</span>`;
+      if (showSRP) priceHtml += `<span>SRP: ₹${(p.srp + bagCost).toLocaleString('en-IN')}</span>`;
+
+      container.innerHTML += `
+        <div class="item-card">
+          <div class="item-title">${p.model}</div>
+          <div class="item-config">${p.config}</div>
+          <div class="prices">${priceHtml}</div>
+        </div>
+      `;
+    });
+  }
+
+  fetchData();
+</script>
+</body>
+</html>
