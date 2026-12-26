@@ -7,7 +7,7 @@
   <style>
     body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; color: #1e293b; }
     header { background: #0f172a; color: white; padding: 20px; }
-    header Model Name { margin: 0 0 5px 0; font-size: 1.5rem; }
+    header h2 { margin: 0 0 5px 0; font-size: 1.5rem; }
     header Speciation { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
     .container { padding: 16px; max-width: 800px; margin: auto; }
     .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -40,7 +40,7 @@
   <div class="card checkbox-group">
     <strong>Show prices:</strong>
     <label><input type="checkbox" id="showBilling Price" checked onchange="renderData()"> Billing Price</label>
-    <label><input type="checkbox" id="showSRP" checked onchange="renderData()"> SRP</label>
+    <label><input type="checkbox" id="showFinal DBP" checked onchange="renderData()"> Final DBP</label>
   </div>
 
   <div class="card">
@@ -72,10 +72,10 @@
       products = rows.filter(r => r.trim() !== '').map(row => {
         const cols = row.split(',');
         return {
-          Model Name: cols[0]?.trim() || '',
-          Speciation: cols[1]?.trim() || '',
+          model: cols[0]?.trim() || '',
+          config: cols[1]?.trim() || '',
           dealer: parseFloat(cols[2]) || 0,
-          Final DBP: parseFloat(cols[3]) || 0
+          NLC: parseFloat(cols[3]) || 0
         };
       });
       document.getElementById('status').style.display = 'none';
@@ -104,7 +104,7 @@
     container.innerHTML = '';
 
     const filtered = products.filter(p => 
-      p.Model Name.toLowerCase().includes(query) || p.config.toLowerCase().includes(query)
+      p.model.toLowerCase().includes(query) || p.config.toLowerCase().includes(query)
     );
 
     filtered.forEach(p => {
@@ -114,9 +114,9 @@
 
       container.innerHTML += `
         <div class="item-card">
-          <div class="item-title">${p.Model Name}</div>
-          <div class="item-config">${p.Speciation}</div>
-          <div class="prices">${Final DBPHtml}</div>
+          <div class="item-title">${p.model}</div>
+          <div class="item-config">${p.config}</div>
+          <div class="prices">${priceHtml}</div>
         </div>
       `;
     });
